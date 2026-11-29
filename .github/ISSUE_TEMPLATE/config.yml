@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup and usage documentation
+    url: https://github.com/PlainSeer/ha-alphaess-modbus-tcp#readme
+    about: Read the installation steps, dashboard setup, and control guides.

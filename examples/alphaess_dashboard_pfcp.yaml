@@ -416,6 +416,16 @@ sections:
             name: Grid import target
           - entity: number.alphaess_inverter_peak_shaving_below_soc
             name: Below SoC
+          - entity: number.alphaess_inverter_peak_shaving_stop_at_soc
+            name: Stop at SoC
+          - entity: switch.alphaess_inverter_peak_shaving_charge_below_limit
+            name: Charge Below Limit
+          - entity: number.alphaess_inverter_peak_shaving_duration
+            name: Duration
+          - entity: sensor.alphaess_inverter_peak_shaving_countdown
+            name: Countdown
+          - entity: binary_sensor.alphaess_inverter_peak_shaving_limited
+            name: Limited
           - entity: sensor.alphaess_inverter_discharging_cutoff_soc
             name: Lower cutoff (read-only)
           - entity: binary_sensor.alphaess_inverter_peak_shaving_paused

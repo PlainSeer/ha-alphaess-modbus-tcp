@@ -54,6 +54,9 @@
       "excess_export_pause": {
         "name": "Excess Export Pause"
       },
+      "peak_shaving_limited": {
+        "name": "Peak Shaving Limited"
+      },
       "force_import_pause": {
         "name": "Force Import Pause"
       }
@@ -89,6 +92,9 @@
       "force_import_hold": {
         "name": "Force Import Hold"
       },
+      "peak_shaving_charge": {
+        "name": "Peak Shaving Charge Below Limit"
+      },
       "dispatch_pv": {
         "name": "Dispatch PV Enabled"
       }
@@ -102,6 +108,12 @@
       },
       "max_feed_to_grid": {
         "name": "Max Feed to Grid"
+      },
+      "peak_shaving_duration": {
+        "name": "Peak Shaving Duration"
+      },
+      "peak_shaving_min_soc": {
+        "name": "Peak Shaving Stop at SoC"
       },
       "force_charging_power": {
         "name": "Force Charging Power"
@@ -175,6 +187,9 @@
       },
       "force_export_countdown": {
         "name": "Force Export Countdown"
+      },
+      "peak_shaving_countdown": {
+        "name": "Peak Shaving Countdown"
       },
       "excess_export_countdown": {
         "name": "Excess Export Countdown"

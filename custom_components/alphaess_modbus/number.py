@@ -31,6 +31,8 @@ DISPATCH_PARAM_KEYS = {
     "excess_export_duration",
     "peak_shaving_power",
     "peak_shaving_cutoff_soc",
+    "peak_shaving_min_soc",
+    "peak_shaving_duration",
 }
 
 # Maps param key prefix (or exact key) to the switch that owns it

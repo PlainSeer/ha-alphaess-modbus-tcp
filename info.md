@@ -28,7 +28,7 @@ These passive sensors use data already read by the integration, without adding r
 
 ## Optional Peak Shaving
 
-**Off by default and after restart.** Uses existing dispatch controls to reduce grid import towards a target when explicitly enabled. Simulation-tested, not yet tested on physical inverter hardware; it cannot guarantee a hard import cap or prevent transient export. See the [feature guide and limitations](https://github.com/PlainSeer/ha-alphaess-modbus-tcp/blob/main/docs/peak-shaving.md).
+**Off by default and after restart.** Uses existing dispatch controls to reduce grid import towards a target. Optional controls allow charging below that target, setting a discharge floor and timing the session. Simulation-tested, not yet tested on physical inverter hardware; it cannot guarantee a hard import cap or prevent transient export. See the [feature guide and limitations](https://github.com/PlainSeer/ha-alphaess-modbus-tcp/blob/main/docs/peak-shaving.md).
 
 See the [feature comparison](https://github.com/PlainSeer/ha-alphaess-modbus-tcp/blob/main/docs/hillview-parity.md) for supported features and differences.
 
