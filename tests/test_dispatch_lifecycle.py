@@ -9,6 +9,8 @@ from custom_components.alphaess_modbus import _async_update_options, async_unloa
 from custom_components.alphaess_modbus.const import DOMAIN
 from custom_components.alphaess_modbus.coordinator import AlphaESSCoordinator
 from custom_components.alphaess_modbus.dispatch import WriteIndeterminate, WriteNotSent, WriteRejected, command_matches
+from custom_components.alphaess_modbus.switch import _DISPATCH_STALE_REWRITE_S
+
 from .dispatch_simulation import DispatchSimulation
 
 
@@ -227,7 +229,7 @@ def test_deadline_during_retry_prevents_another_packet():
         await sw.async_turn_on()
         transport = s.client._client
         count = transport.write_registers.await_count
-        sw._fe_last_write_time = 0
+        sw._fe_last_write_time -= _DISPATCH_STALE_REWRITE_S + 1
         transport.write_registers.side_effect = OSError('reply lost')
         async def expire(_):
             sw._deadline = 0
@@ -441,7 +443,7 @@ def test_old_servo_failure_cannot_suspend_new_session():
         s = DispatchSimulation()
         sw = s.other('force_export')
         await sw.async_turn_on()
-        sw._fe_last_write_time = 0
+        sw._fe_last_write_time -= _DISPATCH_STALE_REWRITE_S + 1
         transport = s.client._client
         original = transport.write_registers.side_effect
         entered, release = asyncio.Event(), asyncio.Event()
