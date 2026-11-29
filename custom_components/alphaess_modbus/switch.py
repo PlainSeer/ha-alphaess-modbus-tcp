@@ -80,10 +80,12 @@ SWITCH_DEFS = [
     {"key": "force_import_hold",   "name": "Force Import Hold",    "icon": "mdi:battery-lock"},
     {"key": "dispatch",            "name": "Dispatch",             "icon": "mdi:button-pointer"},
     {"key": "excess_export",       "name": "Excess Export",        "icon": "mdi:solar-power"},
+    {"key": "peak_shaving_charge", "name": "Peak Shaving Charge Below Limit", "icon": "mdi:battery-charging"},
     {"key": "dispatch_pv",         "name": "Dispatch PV Enabled",  "icon": "mdi:solar-power"},
 ]
 
 _HOLD_SWITCHES = {"force_charging_hold", "force_discharging_hold", "force_export_hold", "force_import_hold"}
+_PREFERENCE_SWITCHES = _HOLD_SWITCHES | {"peak_shaving_charge"}
 
 
 async def async_setup_entry(
@@ -166,7 +168,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
             # Persistent preference, not a dispatch. Default ON (PV enabled);
             # restore the last known state across restarts.
             self._is_on = True if state is None else state.state == "on"
-        elif self.switch_key in _HOLD_SWITCHES:
+        elif self.switch_key in _PREFERENCE_SWITCHES:
             self._is_on = state is not None and state.state == "on"
         elif state and state.state == "on":
             self._is_on = False  # Don't auto-resume dispatch on restart
@@ -217,7 +219,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
             await self._maybe_write_pv_switch(DISPATCH_PV_ON)
             return
 
-        if self.switch_key in _HOLD_SWITCHES:
+        if self.switch_key in _PREFERENCE_SWITCHES:
             self._is_on = True
             self.async_write_ha_state()
             return
@@ -364,7 +366,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
             await self._maybe_write_pv_switch(DISPATCH_PV_OFF)
             return
 
-        if self.switch_key in _HOLD_SWITCHES:
+        if self.switch_key in _PREFERENCE_SWITCHES:
             self._is_on = False
             self.async_write_ha_state()
             return

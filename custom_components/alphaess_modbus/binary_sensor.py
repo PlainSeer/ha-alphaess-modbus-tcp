@@ -22,6 +22,7 @@ async def async_setup_entry(
         AlphaESSForceImportPauseSensor(coordinator, entry),
         AlphaESSBatteryFullSensor(coordinator, entry),
         AlphaESSPeakShavingPauseSensor(coordinator, entry),
+        AlphaESSPeakShavingLimitedSensor(coordinator, entry),
     ])
 
 
@@ -106,15 +107,23 @@ class AlphaESSPeakShavingPauseSensor(CoordinatorEntity, BinarySensorEntity):
     _attr_has_entity_name = True
     _attr_name = "Peak Shaving Paused"
     _attr_icon = "mdi:pause-circle"
+    _state_key = "paused"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator)
         self._entry_id = entry.entry_id
-        self._attr_unique_id = f"{entry.entry_id}_peak_shaving_paused"
+        self._attr_unique_id = f"{entry.entry_id}_peak_shaving_{self._state_key}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
 
     @property
     def is_on(self):
         switches = self.hass.data[DOMAIN].get(f"{self._entry_id}_switches", {})
         peak = switches.get("peak_shaving")
-        return bool(peak and peak.is_on and peak.paused)
+        return bool(peak and peak.is_on and getattr(peak, self._state_key))
+
+
+class AlphaESSPeakShavingLimitedSensor(AlphaESSPeakShavingPauseSensor):
+    _attr_name = "Peak Shaving Limited"
+    _attr_icon = "mdi:alert-circle-outline"
+    _attr_translation_key = "peak_shaving_limited"
+    _state_key = "limited"

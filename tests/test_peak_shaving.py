@@ -227,6 +227,7 @@ def test_stop_waits_for_inflight_write_and_no_stale_commands_follow():
         entered, release = asyncio.Event(), asyncio.Event()
         order = []
         async def delayed(values, **kwargs):
+            kwargs['attempted'](values)
             entered.set()
             await release.wait()
             order.append('write')
@@ -331,6 +332,7 @@ def test_other_mode_waits_when_peak_is_already_stopping():
         entered, release = asyncio.Event(), asyncio.Event()
         order = []
         async def delayed(values, **kwargs):
+            kwargs['attempted'](values)
             entered.set()
             await release.wait()
             order.append('peak_write')
@@ -378,6 +380,7 @@ def test_coalesces_callbacks_while_command_is_in_flight():
         await s.start()
         entered, release = asyncio.Event(), asyncio.Event()
         async def delayed(values, **kwargs):
+            kwargs['attempted'](values)
             entered.set()
             await release.wait()
         s.c.async_write_dispatch.side_effect = delayed
@@ -567,7 +570,7 @@ def test_pause_sensor_and_settings_are_registered_without_changing_old_entities(
         await setup_number(s.hass, s.entry, numbers.extend)
         await setup_binary(s.hass, s.entry, binaries.extend)
         assert len(switches) == len(SWITCH_DEFS) + 1
-        assert len(numbers) == len(NUMBER_REGISTERS) + 2
+        assert len(numbers) == len(NUMBER_REGISTERS) + len(PEAK_NUMBERS)
         assert all(not sw.is_on for sw in switches)
         pause = next(e for e in binaries if isinstance(e, AlphaESSPeakShavingPauseSensor))
         pause.hass = s.hass
@@ -595,4 +598,150 @@ def test_failed_manual_stop_clears_state_and_propagates_error():
         writes = s.c.async_write_dispatch.call_count
         await s.step()
         assert s.c.async_write_dispatch.call_count == writes
+    asyncio.run(run())
+
+
+def test_charge_preference_restores_without_starting_dispatch():
+    async def run():
+        s = Simulation()
+        preference = s.other("peak_shaving_charge")
+        preference.async_get_last_state = AsyncMock(return_value=SimpleNamespace(state="on"))
+        preference.async_on_remove = Mock()
+        await preference.async_added_to_hass()
+        assert preference.is_on
+        assert not s.sw.is_on
+        await preference.async_turn_off()
+        await preference.async_turn_on()
+        s.c.async_write_dispatch.assert_not_called()
+        s.c.async_reset_dispatch.assert_not_called()
+
+    asyncio.run(run())
+
+
+def test_opt_in_charge_is_bms_bounded_and_stops_with_stale_bms_data():
+    async def run():
+        s = Simulation()
+        s.sample(house=1000, pv=0, soc=15)
+        s.c.numbers["peak_shaving_min_soc"] = 20
+        s.c.data.update(battery_max_charge_current=5, battery_voltage=200)
+        s.c._last_polled.update(battery_max_charge_current=s.now, battery_voltage=s.now)
+        await s.other("peak_shaving_charge").async_turn_on()
+        await s.start()
+        assert s.last()[2] == 31000
+        assert s.last()[6] == 255
+        assert s.sw.reason == "charging_below_limit"
+        await s.step(seconds=1, house=1000, pv=0, soc=15)
+        assert s.last()[2] == 32000
+        assert s.sw.reason == "below_import_limit"
+
+    asyncio.run(run())
+
+
+def test_bidirectional_peak_shaving_charges_and_discharges_with_grid_headroom():
+    async def run():
+        s = Simulation()
+        await s.other("peak_shaving_charge").async_turn_on()
+        s.sample(house=1000, pv=0, battery=0)
+        for key, value in {"battery_max_charge_power": 3000, "battery_max_discharge_power": 1500}.items():
+            s.c.data[key] = value
+            s.c._last_polled[key] = s.now
+        await s.start()
+        assert s.last()[2] == 29000
+        for _ in range(40):
+            s.now += 5
+            s.sample(house=9000, pv=0, battery=s.last()[2] - 32000)
+            for direction in ("charge", "discharge"):
+                s.c._last_polled[f"battery_max_{direction}_power"] = s.now
+            with patch("custom_components.alphaess_modbus.peak_shaving.time",
+                       SimpleNamespace(monotonic=lambda: s.now)):
+                await s.sw._update()
+        assert 33450 <= s.last()[2] <= 33500
+        assert s.sw.limited
+
+    asyncio.run(run())
+
+
+def test_peak_shaving_timer_bounds_lease_and_stops_session():
+    async def run():
+        s = Simulation()
+        s.c.numbers["peak_shaving_duration"] = 5
+        await s.start()
+        assert s.sw._stop_at == 1300
+        await s.step(seconds=240)
+        assert s.last()[8] == 60
+        await s.step(seconds=60)
+        assert not s.sw.is_on
+        assert s.sw.remaining_seconds is None
+        assert s.sw._heartbeat_cancel is None
+        s.c.async_reset_dispatch.assert_awaited_once()
+        assert s.c.async_write_dispatch.call_count == 2
+
+    asyncio.run(run())
+
+
+def test_timer_counts_down_while_paused_and_only_duration_edit_restarts_it():
+    async def run():
+        s = Simulation()
+        s.c.numbers["peak_shaving_duration"] = 5
+        s.sample(house=1000, pv=4000)
+        await s.start()
+        assert s.sw.paused
+        s.now += 60
+        with patch("custom_components.alphaess_modbus.peak_shaving.time",
+                   SimpleNamespace(monotonic=lambda: s.now)):
+            assert s.sw.remaining_seconds == 240
+            await s.sw.async_apply_param_change()
+            assert s.sw.remaining_seconds == 240
+            await s.sw.async_apply_param_change(reset_timer=True)
+            assert s.sw.remaining_seconds == 300
+        await s.step(seconds=300, house=1000, pv=4000)
+        assert not s.sw.is_on
+        s.c.async_reset_dispatch.assert_not_awaited()
+        s.c.async_write_dispatch.assert_not_awaited()
+
+    asyncio.run(run())
+
+
+def test_timed_stop_preserves_a_different_five_minute_command():
+    from .dispatch_simulation import DispatchSimulation
+
+    async def run():
+        s = DispatchSimulation()
+        s.c.numbers["peak_shaving_duration"] = 5
+        await s.start()
+        s.registers = [1, 0, 32000, 0, 32000, 2, 255, 0, 300, 255, 0]
+        await s.step(seconds=300)
+        assert not s.sw.is_on
+        assert s.sw.reason == "write_failed"
+        assert len(s.writes) == 1
+        assert s.registers[0] == 1
+
+    asyncio.run(run())
+
+
+def test_second_off_does_not_invalidate_in_flight_peak_shaving_stop():
+    from .dispatch_simulation import DispatchSimulation
+
+    async def run():
+        s = DispatchSimulation()
+        await s.start()
+        read = s.client._client.read_holding_registers
+        original = read.side_effect
+        entered, release = asyncio.Event(), asyncio.Event()
+
+        async def delayed(*args, **kwargs):
+            entered.set()
+            await release.wait()
+            return await original(*args, **kwargs)
+
+        read.side_effect = delayed
+        first = asyncio.create_task(s.sw.async_turn_off())
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        second = asyncio.create_task(s.sw.async_turn_off())
+        await asyncio.sleep(0)
+        release.set()
+        await asyncio.gather(first, second)
+        assert [command[0] for _, command in s.writes] == [1, 0]
+        assert not s.sw.is_on
+
     asyncio.run(run())

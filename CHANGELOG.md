@@ -1,5 +1,12 @@
 # Changelog
 
+### v1.21.5 — Peak Shaving controls and register decoding
+
+- Incorporate Senalse v1.17.0 and v1.17.1 improvements, adapted to the fork's existing dispatch controller.
+- Add optional Peak Shaving grid charging, a discharge floor, a timer and countdown, and a grid limit indicator. The existing upper SoC threshold keeps its meaning.
+- Decode battery cell temperatures as signed values and grid-protection delays and battery remaining time as unsigned values.
+- Retain the fork's protection against idle OFF calls stopping another local controller, its unowned dispatch recovery, and restart behaviour. Peak Shaving stays off after restart. Timed sessions bound new inverter leases by their remaining time.
+
 ### v1.21.4 — Connection, dispatch and diagnostics
 
 - Promote the v1.21.4 beta changes, including connection reconfiguration, AC-limit persistence, clock encoding, Hold preference restore, safer restart/reset defaults and targeted raw writes.

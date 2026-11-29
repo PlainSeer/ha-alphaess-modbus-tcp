@@ -115,7 +115,7 @@ Version-specific changes and acknowledgements are recorded in the [release notes
 - **Force Export Hold** - keeps the Force Export session active for the configured duration
 - **Force Import** - import from grid at a configurable target kW, dynamically adjusting battery charge to offset live PV so total grid draw stays at the target; stops at cutoff SoC
 - **Force Import Hold** - keeps the Force Import session active for the configured duration
-- **Peak Shaving (optional)** - off by default; uses existing dispatch controls to reduce grid import towards a target. See [setup, behaviour and simulation limits](docs/peak-shaving.md) before enabling.
+- **Peak Shaving (optional)** - off by default; uses existing dispatch controls to reduce grid import towards a target. Optional controls allow charging below that target, setting a discharge floor and timing the session. See [setup, behaviour and simulation limits](docs/peak-shaving.md) before enabling.
 - **Excess Export** - charge the battery with PV power that would otherwise be clipped by the inverter AC output limit; automatically pauses when the house starts drawing from the grid and resumes once PV recovers
 - **Dispatch PV Enabled** - enable or disable the inverter's PV coupling during an active dispatch (useful for shedding solar in negative-price periods); defaults to on (PV enabled). Toggling it while a dispatch is running applies immediately; otherwise it takes effect on the next dispatch
 - **Battery cell health** - min/max cell voltages polled every 60 s; charge/discharge cutoff voltages, module count, capacity, and type available as diagnostic sensors

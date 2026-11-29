@@ -24,6 +24,14 @@ class Simulation:
             async_write_register=AsyncMock(), ee_paused=False, fi_paused=False,
             client=SimpleNamespace(read_register=AsyncMock(return_value=0)),
         )
+        async def write_dispatch(values, *, guard, prepare, attempted, acknowledged, **kwargs):
+            if not guard() or (command := prepare()) is None:
+                return False
+            attempted(command)
+            acknowledged(command)
+            return True
+
+        self.c.async_write_dispatch.side_effect = write_dispatch
         self.c.get_number = self.c.numbers.get
         self.c.get_select = lambda key: None
         self.c.async_add_listener = self.add_listener

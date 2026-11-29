@@ -179,6 +179,7 @@ async def async_setup_entry(
             ("force_export",      "Force Export Countdown",      "mdi:transmission-tower-export"),
             ("force_import",      "Force Import Countdown",      "mdi:transmission-tower-import"),
             ("excess_export",     "Excess Export Countdown",     "mdi:solar-power"),
+            ("peak_shaving",      "Peak Shaving Countdown",      "mdi:timer-outline"),
         ]
     ]
     daily = [
@@ -503,6 +504,7 @@ class AlphaESSModeCountdownSensor(CoordinatorEntity[AlphaESSCoordinator], Sensor
     ) -> None:
         super().__init__(coordinator)
         self._switch_key = switch_key
+        self._entry_id = entry.entry_id
         self._attr_name = name
         self._attr_unique_id = f"{entry.entry_id}_{switch_key}_countdown"
         self._attr_translation_key = f"{switch_key}_countdown"
@@ -526,6 +528,10 @@ class AlphaESSModeCountdownSensor(CoordinatorEntity[AlphaESSCoordinator], Sensor
     def native_value(self) -> int | None:
         if self.coordinator.active_dispatch_key != self._switch_key:
             return None
+        if self._switch_key == "peak_shaving":
+            switches = self.hass.data[DOMAIN].get(f"{self._entry_id}_switches", {})
+            peak_shaving = switches.get(self._switch_key)
+            return peak_shaving.remaining_seconds if peak_shaving else None
         if self._switch_key == "excess_export":
             deadline = getattr(self.coordinator, "excess_export_deadline", None)
             return None if deadline is None else max(0, math.ceil(deadline - time.monotonic()))
