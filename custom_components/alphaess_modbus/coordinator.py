@@ -20,6 +20,7 @@ from .const import (
     ModbusSensorDef,
     B3_SCALE_OVERRIDES,
     DISPATCH_FLOW_DIRECTION,
+    DISPATCH_SOC_FULL,
     DISPATCH_PV_UNCHANGED,
 )
 from .modbus_client import AlphaESSModbusClient, ModbusIllegalAddress
@@ -92,6 +93,11 @@ def _decode_block(
     else:
         raise ValueError(f"Block decode: unsupported type {dt!r}")
     value = (v + reg.offset) * (reg.scale if scale is None else scale)
+    if reg.key == "dispatch_soc":
+        # The full-charge command and legacy cutoff words above 250 display as 100%.
+        if v > DISPATCH_SOC_FULL:
+            return None
+        value = min(100, value)
     if reg.precision is not None:
         value = round(value, reg.precision)
         if reg.precision == 0:

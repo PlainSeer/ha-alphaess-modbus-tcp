@@ -17,7 +17,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .const import (
     DOMAIN,
     DISPATCH_MODE_SOC_CONTROL,
-    DISPATCH_SOC_SCALE,
+    DISPATCH_SOC_FULL,
     DISPATCH_FLOW_DIRECTION,
     DISPATCH_PV_SWITCH_ADDR,
     DISPATCH_PV_ON,
@@ -29,7 +29,10 @@ from .house_load import (
     house_load as _calc_house_load, house_load_sample,
     pv_production as _calc_pv_production,
 )
-from .dispatch import DispatchWriteError, WriteNotSent, WriteRejected, WriteBusy, WriteIndeterminate, DispatchConflict, command_matches
+from .dispatch import (
+    DispatchConflict, DispatchWriteError, WriteBusy, WriteIndeterminate,
+    WriteNotSent, WriteRejected, command_matches, encode_dispatch_soc,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -768,7 +771,10 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
                             and time.monotonic() - last < _DISPATCH_STALE_REWRITE_S and self._uncertain is None):
                         return None
                     command[2] = word
-                    command[6] = int(self._num(f"{self.switch_key}_cutoff_soc", 4 if self.switch_key == "force_export" else 100) / DISPATCH_SOC_SCALE)
+                    cutoff = self._num(
+                        f"{self.switch_key}_cutoff_soc", 4 if self.switch_key == "force_export" else 100
+                    )
+                    command[6] = encode_dispatch_soc(cutoff)
                 elif self.switch_key == "excess_export":
                     d = self._coordinator.data or {}
                     pv = _calc_pv_production(d)
@@ -1017,7 +1023,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
         duration_s = int(duration_min * 60)
         if duration_s <= 0:
             raise ValueError("Force charging duration is 0 — set number.alphaess_inverter_force_charging_duration to a non-zero value")
-        soc_raw = int(cutoff_soc / DISPATCH_SOC_SCALE)
+        soc_raw = encode_dispatch_soc(cutoff_soc)
         power_raw = int(32000 - power_kw * 1000)
 
         if not await self._write_dispatch([
@@ -1048,7 +1054,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
         if soc is not None and float(soc) <= cutoff_soc:
             await self._async_turn_off_silent(automatic=True)
             return
-        soc_raw = int(cutoff_soc / DISPATCH_SOC_SCALE)
+        soc_raw = encode_dispatch_soc(cutoff_soc)
         power_raw = int(32000 + power_kw * 1000)
         await self._write_dispatch([
             1, 0, power_raw, 0, 32000, DISPATCH_MODE_SOC_CONTROL, soc_raw, 0, duration_s,
@@ -1078,7 +1084,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
         self, word: int, duration_s: int, *, reset_timer: bool, preserve_power: bool = False
     ) -> bool:
         cutoff_soc = self._num("force_export_cutoff_soc", 4.0)
-        soc_raw = int(cutoff_soc / DISPATCH_SOC_SCALE)
+        soc_raw = encode_dispatch_soc(cutoff_soc)
         return await self._write_dispatch([
             1, 0, int(word), 0, 32000, DISPATCH_MODE_SOC_CONTROL, soc_raw, 0, duration_s,
             DISPATCH_FLOW_DIRECTION, DISPATCH_PV_UNCHANGED,
@@ -1148,7 +1154,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
             power_raw = 32000
 
         # SoC target only applies in mode 2 (State of Charge Control)
-        soc_raw = int(cutoff_soc / DISPATCH_SOC_SCALE) if mode_val == DISPATCH_MODE_SOC_CONTROL else 0
+        soc_raw = encode_dispatch_soc(cutoff_soc) if mode_val == DISPATCH_MODE_SOC_CONTROL else 0
 
         if not await self._write_dispatch([
             1,
@@ -1185,7 +1191,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
             power_raw = 32000
         if not await self._write_dispatch([
             1, 0, power_raw, 0, 32000,
-            DISPATCH_MODE_SOC_CONTROL, 255, 0, 300,
+            DISPATCH_MODE_SOC_CONTROL, DISPATCH_SOC_FULL, 0, 300,
             DISPATCH_FLOW_DIRECTION, DISPATCH_PV_UNCHANGED,
         ]):
             return
@@ -1311,7 +1317,7 @@ class AlphaESSSwitch(RestoreEntity, SwitchEntity):
         self, word: int, duration_s: int, *, reset_timer: bool, preserve_power: bool = False
     ) -> bool:
         cutoff_soc = self._num("force_import_cutoff_soc", 100.0)
-        soc_raw = int(cutoff_soc / DISPATCH_SOC_SCALE)
+        soc_raw = encode_dispatch_soc(cutoff_soc)
         return await self._write_dispatch([
             1, 0, int(word), 0, 32000, DISPATCH_MODE_SOC_CONTROL, soc_raw, 0, duration_s,
             DISPATCH_FLOW_DIRECTION, DISPATCH_PV_UNCHANGED,

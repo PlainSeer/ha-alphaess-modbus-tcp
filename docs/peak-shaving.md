@@ -13,7 +13,7 @@ Peak Shaving uses battery discharge to reduce grid import towards a chosen targe
 | Peak Shaving Below SoC | Upper operating threshold; default 100%. At or above this level the controller pauses. This is not a charging target. |
 | Peak Shaving Stop at SoC | Additional discharge floor applied alongside Discharging Cutoff SoC. Zero keeps the existing inverter floor. |
 | Peak Shaving Charge Below Limit | Allows grid charging when import has room and the BMS reports charge capacity. Defaults to off and remembers the preference. |
-| Peak Shaving Duration | Optional automatic stop in minutes. Zero leaves the timer disabled. Editing duration during a session starts a new countdown. |
+| Peak Shaving Duration | Optional automatic stop in minutes, up to 720. Zero leaves the timer disabled. Editing duration during a session starts a new countdown. |
 | Peak Shaving Countdown | Time left until a timed session stops, including time spent paused. |
 | Peak Shaving Limited | Grid import is above target while the controller has reached the available discharge limit. |
 | Peak Shaving Paused | Indicates that the enabled controller is waiting for its operating conditions. |

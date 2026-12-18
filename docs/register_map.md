@@ -270,7 +270,7 @@ AlphaESS's register table describes `0x0090` as energy fed to grid (PV) and `0x0
 | 0x0881 | `dispatch_active_power` | Dispatch Active Power | Active power setpoint in the current dispatch command; positive = discharge/export, negative = charge/import (offset-corrected from the raw 32000-bias encoding) | W | int32 | offset -32000 | 5 s | on |
 | 0x0883 | `dispatch_reactive_power` | Dispatch Reactive Power | Reactive power setpoint in the current dispatch command (offset-corrected from raw 32000-bias encoding) | W | int32 | offset -32000 | 5 s | on |
 | 0x0885 | `dispatch_mode` | Dispatch Mode | Control mode for the active dispatch command | - | int16 | - | 5 s | on |
-| 0x0886 | `dispatch_soc` | Dispatch SoC | SoC target in the current dispatch command, converted from raw to percent | % | int16 | x0.392 | 5 s | on |
+| 0x0886 | `dispatch_soc` | Dispatch SoC | SoC target in the current dispatch command, converted from raw to percent | % | uint16 | x0.4, capped at 100% | 5 s | on |
 | 0x0887 | `dispatch_time` | Dispatch Time | Time register for the current dispatch command; raw 32-bit value in seconds | - | uint32 | - | 5 s | on |
 | 0x0889 | `dispatch_energy_flow_direction` | Dispatch Energy Flow Direction | Energy flow direction code reported by the dispatch subsystem | - | uint16 | - | 5 s | on |
 | 0x088A | `dispatch_pv_switch` | Dispatch PV Switch | PV coupling flag in the dispatch control block | - | uint16 | - | 5 s | on |
@@ -290,25 +290,25 @@ Numbers with an address write directly to a Modbus register when changed. Number
 | 0x0850 | `discharging_cutoff_soc` | Discharging Cutoff SoC | SoC at which scheduled battery discharge stops; live value is read back from the register on each poll | % | 4 - 100 | 1 |
 | 0x0800 | `max_feed_to_grid` | Max Feed to Grid | Maximum export power as a percentage of inverter AC capacity; live value is read back from the register on each poll | % | 0 - 100 | 1 |
 | N/A | `force_charging_cutoff_soc` | Force Charging Stop at SoC | Force Charging stops when battery reaches this SoC (dispatch parameter, not written directly to a register) | % | 4 - 100 | 1 |
-| N/A | `force_charging_duration` | Force Charging Duration | Maximum time Force Charging runs before auto-stopping (dispatch parameter) | min | 0 - 480 | 5 |
+| N/A | `force_charging_duration` | Force Charging Duration | Maximum time Force Charging runs before auto-stopping (dispatch parameter) | min | 0 - 720 | 5 |
 | N/A | `force_charging_power` | Force Charging Power | Target charge power for Force Charging, capped to inverter AC limit (dispatch parameter) | kW | 0 - 20 | 0.1 |
 | N/A | `force_discharging_cutoff_soc` | Force Discharging Stop at SoC | Force Discharging stops when battery falls to this SoC (dispatch parameter) | % | 4 - 100 | 1 |
-| N/A | `force_discharging_duration` | Force Discharging Duration | Maximum time Force Discharging runs before auto-stopping (dispatch parameter) | min | 0 - 480 | 5 |
+| N/A | `force_discharging_duration` | Force Discharging Duration | Maximum time Force Discharging runs before auto-stopping (dispatch parameter) | min | 0 - 720 | 5 |
 | N/A | `force_discharging_power` | Force Discharging Power | Target discharge power for Force Discharging, capped to inverter AC limit (dispatch parameter) | kW | 0 - 20 | 0.1 |
 | N/A | `force_export_cutoff_soc` | Force Export Stop at SoC | Force Export stops when battery falls to this SoC (dispatch parameter) | % | 4 - 100 | 1 |
-| N/A | `force_export_duration` | Force Export Duration | Maximum time Force Export runs before auto-stopping (dispatch parameter) | min | 0 - 480 | 5 |
+| N/A | `force_export_duration` | Force Export Duration | Maximum time Force Export runs before auto-stopping (dispatch parameter) | min | 0 - 720 | 5 |
 | N/A | `force_export_power` | Force Export Power | Target grid export level for Force Export; the integration adds house load and subtracts PV to derive the battery dispatch value (dispatch parameter) | kW | 0 - 20 | 0.1 |
 | N/A | `dispatch_cutoff_soc` | Dispatch Stop at SoC | Generic Dispatch stops when battery reaches this SoC in mode 2 (SoC Control) (dispatch parameter) | % | 4 - 100 | 1 |
-| N/A | `dispatch_duration` | Dispatch Duration | Maximum time Generic Dispatch runs before auto-stopping (dispatch parameter) | min | 0 - 480 | 5 |
+| N/A | `dispatch_duration` | Dispatch Duration | Maximum time Generic Dispatch runs before auto-stopping (dispatch parameter) | min | 0 - 720 | 5 |
 | N/A | `dispatch_power` | Dispatch Power | Power setpoint for Generic Dispatch; positive = discharge/export, negative = charge/import (dispatch parameter) | kW | -20 - 20 | 0.1 |
 | N/A | `force_import_cutoff_soc` | Force Import Stop at SoC | Force Import stops when battery reaches this SoC (dispatch parameter) | % | 4 - 100 | 1 |
-| N/A | `force_import_duration` | Force Import Duration | Maximum time Force Import runs before auto-stopping (dispatch parameter) | min | 0 - 480 | 5 |
+| N/A | `force_import_duration` | Force Import Duration | Maximum time Force Import runs before auto-stopping (dispatch parameter) | min | 0 - 720 | 5 |
 | N/A | `force_import_power` | Force Import Power | Target grid import level for Force Import; the integration subtracts PV and adds house load to derive the battery charge value (dispatch parameter) | kW | 0 - 20 | 0.1 |
 | N/A | `peak_shaving_power` | Peak Shaving Grid Import Limit | Target grid import while Peak Shaving is enabled | kW | 0 to configured AC limit | 0.1 |
 | N/A | `peak_shaving_cutoff_soc` | Peak Shaving Below SoC | Upper operating threshold | % | 4 - 100 | 1 |
 | N/A | `peak_shaving_min_soc` | Peak Shaving Stop at SoC | Optional additional discharge floor | % | 0 - 100 | 1 |
-| N/A | `peak_shaving_duration` | Peak Shaving Duration | Optional auto-stop; zero leaves the timer disabled | min | 0 - 480 | 5 |
-| N/A | `excess_export_duration` | Excess Export Duration | Optional auto-stop; zero leaves the timer disabled | min | 0 - 480 | 5 |
+| N/A | `peak_shaving_duration` | Peak Shaving Duration | Optional auto-stop; zero leaves the timer disabled | min | 0 - 720 | 5 |
+| N/A | `excess_export_duration` | Excess Export Duration | Optional auto-stop; zero leaves the timer disabled | min | 0 - 720 | 5 |
 
 ---
 
@@ -383,7 +383,7 @@ The dispatch switches write 11 consecutive registers starting at **0x0880**. The
 | 3 | 0x0883 | Reactive Power HI | Always 0 |
 | 4 | 0x0884 | Reactive Power LO | 32000 (neutral) |
 | 5 | 0x0885 | Mode | 2 = SoC Control, 3 = Load Following, etc. |
-| 6 | 0x0886 | SoC | soc_percent / 0.392 (integer) |
+| 6 | 0x0886 | SoC | Nearest count at 0.4% per count, with 255 for 100% |
 | 7 | 0x0887 | Time HI | Always 0 |
 | 8 | 0x0888 | Time LO | Duration in seconds |
 | 9 | 0x0889 | Flow Direction | Always 255 |

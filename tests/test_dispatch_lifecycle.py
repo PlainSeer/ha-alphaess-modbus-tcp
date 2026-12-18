@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 
 from custom_components.alphaess_modbus import _async_update_options, async_unload_entry
-from custom_components.alphaess_modbus.const import DOMAIN
-from custom_components.alphaess_modbus.coordinator import AlphaESSCoordinator
+from custom_components.alphaess_modbus.const import DOMAIN, SENSOR_REGISTERS
+from custom_components.alphaess_modbus.coordinator import AlphaESSCoordinator, _decode_block
 from custom_components.alphaess_modbus.dispatch import WriteIndeterminate, WriteNotSent, WriteRejected, command_matches
 from custom_components.alphaess_modbus.switch import _DISPATCH_STALE_REWRITE_S
 
@@ -19,24 +19,52 @@ def run(coro):
 
 
 @pytest.mark.parametrize('key', ['force_charging', 'force_discharging', 'force_export', 'force_import', 'dispatch'])
-def test_eight_hour_session_uses_remaining_time_and_duration_change_restarts(key):
+@pytest.mark.parametrize("duration_min", [480, 720])
+def test_long_session_uses_remaining_time_and_duration_change_restarts(key, duration_min):
     async def scenario():
         s = DispatchSimulation()
         sw = s.other(key)
-        s.c.numbers[f'{key}_duration'] = 480
+        s.c.numbers[f'{key}_duration'] = duration_min
+        duration_s = duration_min * 60
         await sw.async_turn_on()
         deadline, started = sw._deadline, s.c.dispatch_started_at
-        assert 28798 <= s.writes[-1][1][8] <= 28800
+        assert duration_s - 2 <= s.writes[-1][1][8] <= duration_s
         sw._deadline -= 3600
         await sw.async_apply_param_change(reset_timer=False)
-        assert 25198 <= s.writes[-1][1][8] <= 25200
+        assert duration_s - 3602 <= s.writes[-1][1][8] <= duration_s - 3600
         assert s.c.dispatch_started_at == started
         assert sw._deadline == deadline - 3600
         await sw.async_apply_param_change(reset_timer=True)
         assert sw._deadline > deadline - 1
-        assert 28798 <= s.writes[-1][1][8] <= 28800
+        assert duration_s - 2 <= s.writes[-1][1][8] <= duration_s
         await sw.async_force_off()
     run(scenario())
+
+
+@pytest.mark.parametrize("key,cutoff,word", [
+    ("force_charging", 96, 240),
+    ("force_charging", 100, 255),
+    ("force_discharging", 20, 50),
+    ("force_import", 80, 200),
+    ("force_export", 20, 50),
+    ("dispatch", 60, 150),
+])
+def test_mode_2_writes_documented_cutoff_word(key, cutoff, word):
+    async def scenario():
+        s = DispatchSimulation()
+        s.c.numbers[f"{key}_cutoff_soc"] = cutoff
+        s.c.get_select = lambda _: "State of Charge Control (2)"
+        sw = s.other(key)
+        await sw.async_turn_on()
+        assert s.registers[5:7] == [2, word]
+        await sw.async_turn_off()
+    run(scenario())
+
+
+@pytest.mark.parametrize("raw,expected", [(0, 0), (50, 20), (240, 96), (244, 98), (255, 100), (65535, None)])
+def test_dispatch_cutoff_readback(raw, expected):
+    register = next(reg for reg in SENSOR_REGISTERS if reg.key == "dispatch_soc")
+    assert _decode_block(register, [raw], 0) == expected
 
 
 def test_deferred_seed_has_deadline_and_metadata_before_first_write():

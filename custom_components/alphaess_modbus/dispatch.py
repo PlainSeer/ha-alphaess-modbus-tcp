@@ -4,6 +4,8 @@ Matching registers establish consistency, never the identity of their writer.
 """
 from homeassistant.exceptions import HomeAssistantError
 
+from .const import DISPATCH_SOC_FULL, DISPATCH_SOC_SCALE
+
 
 class DispatchWriteError(HomeAssistantError):
     outcome = "indeterminate"
@@ -28,6 +30,11 @@ class WriteIndeterminate(DispatchWriteError):
 
 class DispatchConflict(DispatchWriteError):
     outcome = "conflict"
+
+
+def encode_dispatch_soc(percent: float) -> int:
+    """Encode a Mode 2 cutoff, preserving the inverter full-charge command."""
+    return DISPATCH_SOC_FULL if percent >= 100 else round(percent / DISPATCH_SOC_SCALE)
 
 
 def command_matches(observed, command):

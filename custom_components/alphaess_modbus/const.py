@@ -4,6 +4,9 @@ from dataclasses import dataclass, field
 DOMAIN = "alphaess_modbus"
 DEFAULT_PORT = 502
 DEFAULT_SLAVE = 85
+DISPATCH_SOC_SCALE = 0.4  # Percent per register count
+DISPATCH_SOC_FULL = 255  # Inverter full-charge command
+MAX_DISPATCH_DURATION_MINUTES = 720
 PLATFORMS = ["binary_sensor", "sensor", "number", "select", "switch", "button", "time"]
 
 # ---------------------------------------------------------------------------
@@ -880,7 +883,7 @@ SENSOR_REGISTERS: list[ModbusSensorDef] = [
                     description="Control mode for the active dispatch command",
                     group="Dispatch State"),
     ModbusSensorDef("dispatch_soc", "Dispatch SoC",
-                    0x0886, "int16", unit="%", scale=0.392, precision=0, scan_interval=5,
+                    0x0886, "uint16", unit="%", scale=DISPATCH_SOC_SCALE, precision=0, scan_interval=5,
                     description="SoC target in the current dispatch command, converted from raw to percent",
                     group="Dispatch State"),
     ModbusSensorDef("dispatch_time", "Dispatch Time",
@@ -936,7 +939,7 @@ NUMBER_REGISTERS: list[ModbusNumberDef] = [
                     description="Force Charging stops when battery reaches this SoC (dispatch parameter, not written directly to a register)"),
     ModbusNumberDef("force_charging_duration", "Force Charging Duration",
                     address=None,
-                    min_value=0, max_value=480, step=5, unit="min",
+                    min_value=0, max_value=MAX_DISPATCH_DURATION_MINUTES, step=5, unit="min",
                     icon="mdi:clock-time-eight-outline",
                     description="Maximum time Force Charging runs before auto-stopping (dispatch parameter)"),
     ModbusNumberDef("force_charging_power", "Force Charging Power",
@@ -951,7 +954,7 @@ NUMBER_REGISTERS: list[ModbusNumberDef] = [
                     description="Force Discharging stops when battery falls to this SoC (dispatch parameter)"),
     ModbusNumberDef("force_discharging_duration", "Force Discharging Duration",
                     address=None,
-                    min_value=0, max_value=480, step=5, unit="min",
+                    min_value=0, max_value=MAX_DISPATCH_DURATION_MINUTES, step=5, unit="min",
                     icon="mdi:clock-time-eight-outline",
                     description="Maximum time Force Discharging runs before auto-stopping (dispatch parameter)"),
     ModbusNumberDef("force_discharging_power", "Force Discharging Power",
@@ -966,7 +969,7 @@ NUMBER_REGISTERS: list[ModbusNumberDef] = [
                     description="Force Export stops when battery falls to this SoC (dispatch parameter)"),
     ModbusNumberDef("force_export_duration", "Force Export Duration",
                     address=None,
-                    min_value=0, max_value=480, step=5, unit="min",
+                    min_value=0, max_value=MAX_DISPATCH_DURATION_MINUTES, step=5, unit="min",
                     icon="mdi:clock-time-eight-outline",
                     description="Maximum time Force Export runs before auto-stopping (dispatch parameter)"),
     ModbusNumberDef("force_export_power", "Force Export Power",
@@ -981,7 +984,7 @@ NUMBER_REGISTERS: list[ModbusNumberDef] = [
                     description="Generic Dispatch stops when battery reaches this SoC in mode 2 (SoC Control) (dispatch parameter)"),
     ModbusNumberDef("dispatch_duration", "Dispatch Duration",
                     address=None,
-                    min_value=0, max_value=480, step=5, unit="min",
+                    min_value=0, max_value=MAX_DISPATCH_DURATION_MINUTES, step=5, unit="min",
                     icon="mdi:clock-time-eight-outline",
                     description="Maximum time Generic Dispatch runs before auto-stopping (dispatch parameter)"),
     ModbusNumberDef("dispatch_power", "Dispatch Power",
@@ -996,7 +999,7 @@ NUMBER_REGISTERS: list[ModbusNumberDef] = [
                     description="Force Import stops when battery reaches this SoC (dispatch parameter)"),
     ModbusNumberDef("force_import_duration", "Force Import Duration",
                     address=None,
-                    min_value=0, max_value=480, step=5, unit="min",
+                    min_value=0, max_value=MAX_DISPATCH_DURATION_MINUTES, step=5, unit="min",
                     icon="mdi:clock-time-eight-outline",
                     description="Maximum time Force Import runs before auto-stopping (dispatch parameter)"),
     ModbusNumberDef("force_import_power", "Force Import Power",
@@ -1005,7 +1008,7 @@ NUMBER_REGISTERS: list[ModbusNumberDef] = [
                     icon="mdi:flash", ac_limit_scaled=True,
                     description="Target grid import level for Force Import; the integration subtracts PV and adds house load to derive the battery charge value (dispatch parameter)"),
     ModbusNumberDef("excess_export_duration", "Excess Export Duration",
-                    address=None, min_value=0, max_value=480, step=5, unit="min",
+                    address=None, min_value=0, max_value=MAX_DISPATCH_DURATION_MINUTES, step=5, unit="min",
                     icon="mdi:clock-time-eight-outline", default_value=0,
                     description="Excess Export turns off after this many minutes; 0 runs until stopped"),
     # Charging/discharging period times are handled by the time platform (time.py)
@@ -1246,7 +1249,6 @@ DISPATCH_START_ADDR = 0x0880
 
 # Dispatch mode values
 DISPATCH_MODE_SOC_CONTROL = 2
-DISPATCH_SOC_SCALE = 0.392  # %/bit
 
 # Trailing dispatch-block registers (offsets 9 and 10 past DISPATCH_START_ADDR).
 # Flow Direction (0x0889) is hardcoded to 255 in every dispatch write.

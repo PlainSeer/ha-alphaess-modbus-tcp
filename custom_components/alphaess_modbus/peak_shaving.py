@@ -16,8 +16,9 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .const import (
     DISPATCH_FLOW_DIRECTION, DISPATCH_MODE_SOC_CONTROL, DISPATCH_PV_UNCHANGED,
-    DISPATCH_SOC_SCALE, DOMAIN, ModbusNumberDef, SENSOR_REGISTERS,
+    DISPATCH_SOC_FULL, DOMAIN, MAX_DISPATCH_DURATION_MINUTES, ModbusNumberDef, SENSOR_REGISTERS,
 )
+from .dispatch import encode_dispatch_soc
 from .house_energy import finite
 from .switch import AlphaESSSwitch, _MUTEX_SWITCHES, _calc_pv_production
 from .house_load import house_load_sample
@@ -37,7 +38,7 @@ PEAK_NUMBERS = (
                     min_value=0, max_value=100, unit="%", icon="mdi:battery-low",
                     default_value=0),
     ModbusNumberDef("peak_shaving_duration", "Peak Shaving Duration", None,
-                    min_value=0, max_value=480, step=5, unit="min",
+                    min_value=0, max_value=MAX_DISPATCH_DURATION_MINUTES, step=5, unit="min",
                     icon="mdi:timer-outline", default_value=0),
 )
 _REQUIRED = ("power_grid", "power_battery", "pv1_power", "pv2_power", "pv3_power",
@@ -152,7 +153,11 @@ class AlphaESSPeakShavingSwitch(AlphaESSSwitch):
 
     def _set_stop_at(self, now):
         duration = finite(self._num("peak_shaving_duration", 0))
-        self._stop_at = now + duration * 60 if duration is not None and 0 < duration <= 480 else None
+        self._stop_at = (
+            now + duration * 60
+            if duration is not None and 0 < duration <= MAX_DISPATCH_DURATION_MINUTES
+            else None
+        )
 
     async def async_apply_param_change(self, *, reset_timer=False):
         await self._update(reset_timer=reset_timer)
@@ -354,7 +359,7 @@ class AlphaESSPeakShavingSwitch(AlphaESSSwitch):
         target = int(house) - int(pv) - int(limit)
         requested = int(max(-charge_cap, min(discharge_cap, target)))
         self.limited = above_target and requested >= discharge_cap - DEADBAND_W
-        cutoff = int(lower / DISPATCH_SOC_SCALE) if requested > 0 else 255
+        cutoff = encode_dispatch_soc(lower) if requested > 0 else DISPATCH_SOC_FULL
         command = (requested, cutoff)
         elapsed = now - self._last_write if self._last_write is not None else float("inf")
         changed = (self._command is None or abs(requested - self._command[0]) >= DEADBAND_W
