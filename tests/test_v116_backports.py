@@ -120,8 +120,9 @@ def test_excess_export_timer_can_be_changed_or_cleared_without_dispatch_rewrite(
         first = sw._duration_cancel
         callback = first._callback
         assert countdown.native_value in (299, 300)
-        await number.async_set_native_value(10)
-        assert first.cancelled() and countdown.native_value in (599, 600)
+        await number.async_set_native_value(720)
+        assert first.cancelled() and countdown.native_value in (43199, 43200)
+        assert number.native_max_value == 720
         callback()  # a callback already dispatched just before rescheduling
         await asyncio.gather(*sw._pending_tasks)
         assert sw.is_on and len(s.writes) == count

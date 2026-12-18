@@ -38,7 +38,7 @@ def test_example_dispatch_block_and_power_bounds():
     async def run():
         s = Simulation()
         await s.start()
-        assert s.last() == [1, 0, 34000, 0, 32000, 2, int(10/.392), 0, 300, 255, 0]
+        assert s.last() == [1, 0, 34000, 0, 32000, 2, 25, 0, 300, 255, 0]
         await s.step(house=100000)
         assert 34000 < s.last()[2] <= 40000  # ramp toward the 8 kW AC cap
         assert s.c.async_write_register.call_count == 0
@@ -661,13 +661,14 @@ def test_bidirectional_peak_shaving_charges_and_discharges_with_grid_headroom():
     asyncio.run(run())
 
 
-def test_peak_shaving_timer_bounds_lease_and_stops_session():
+@pytest.mark.parametrize("duration_min", [5, 720])
+def test_peak_shaving_timer_bounds_lease_and_stops_session(duration_min):
     async def run():
         s = Simulation()
-        s.c.numbers["peak_shaving_duration"] = 5
+        s.c.numbers["peak_shaving_duration"] = duration_min
         await s.start()
-        assert s.sw._stop_at == 1300
-        await s.step(seconds=240)
+        assert s.sw._stop_at == s.now + duration_min * 60
+        await s.step(seconds=duration_min * 60 - 60)
         assert s.last()[8] == 60
         await s.step(seconds=60)
         assert not s.sw.is_on

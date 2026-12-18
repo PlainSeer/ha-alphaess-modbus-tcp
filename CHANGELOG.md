@@ -1,5 +1,10 @@
 # Changelog
 
+### v1.21.6 — Dispatch SoC accuracy and 12-hour timers
+
+- Encode and display Mode 2 battery cutoffs using the documented 0.4% per count. Keep the inverter's full-charge command for 100%.
+- Allow up to 720 minutes for Dispatch, Force Charging, Force Discharging, Force Import, Force Export, Excess Export and Peak Shaving.
+
 ### v1.21.5 — Peak Shaving controls and register decoding
 
 - Incorporate Senalse v1.17.0 and v1.17.1 improvements, adapted to the fork's existing dispatch controller.

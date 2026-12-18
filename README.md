@@ -503,23 +503,23 @@ The additional BMS, PV Inverter Energy, PV System Total Energy and System Mode r
 | Dispatch | Switch | Generic dispatch - mode, power, SoC target, and duration all configurable independently |
 | Excess Export | Switch | Charge battery with PV power that would otherwise be clipped by the AC output limit; auto-pauses when house draws from grid, auto-resumes when PV recovers |
 | Excess Export Pause | Binary sensor | On when Excess Export has automatically paused due to grid import |
-| Excess Export Duration | Number | Optional auto-stop in minutes. The default of zero keeps the controller enabled until turned off. |
+| Excess Export Duration | Number | Optional auto-stop from 0 to 720 minutes. Zero keeps the controller enabled until turned off. |
 | Excess Export Countdown | Sensor | Time to the optional auto-stop, including while temporarily paused. |
 | Dispatch PV Enabled | Switch | Enable (on, default) or disable (off) the inverter's PV coupling during dispatch via register 0x088A; toggling while a dispatch is active writes the register immediately, otherwise it applies on the next dispatch |
 | Force Charging Power | Number | Charging power in kW (0–20) |
-| Force Charging Duration | Number | Duration in minutes (0–480, step 5) |
+| Force Charging Duration | Number | Duration in minutes (0–720, step 5) |
 | Force Charging Stop at SoC | Number | Stop charging at this SoC % |
 | Force Discharging Power | Number | Discharging power in kW (0–20) |
-| Force Discharging Duration | Number | Duration in minutes (0–480, step 5) |
+| Force Discharging Duration | Number | Duration in minutes (0–720, step 5) |
 | Force Discharging Stop at SoC | Number | Stop discharging at this SoC % (switch auto-stops ~1% above this) |
 | Force Export Power | Number | Target grid feed-in rate in kW (0–20); battery discharge is calculated dynamically to achieve this |
-| Force Export Duration | Number | Duration in minutes (0–480, step 5) |
+| Force Export Duration | Number | Duration in minutes (0–720, step 5) |
 | Force Export Stop at SoC | Number | Stop exporting at this SoC % (switch auto-stops ~1% above this) |
 | Force Import Power | Number | Target grid import in kW (0–20) |
-| Force Import Duration | Number | Duration in minutes (0–480, step 5) |
+| Force Import Duration | Number | Duration in minutes (0–720, step 5) |
 | Force Import Stop at SoC | Number | Stop importing at this SoC % |
 | Dispatch Power | Number | Dispatch power in kW (−20 to +20; negative = charge, positive = discharge/export); defaults to 0 kW |
-| Dispatch Duration | Number | Duration in minutes (0–480, step 5) |
+| Dispatch Duration | Number | Duration in minutes (0–720, step 5) |
 | Dispatch Stop at SoC | Number | SoC target % for the generic Dispatch switch |
 | Dispatch Mode | Select | Operating mode for the generic Dispatch switch (Battery Only, SoC Control, Load Following, etc.) |
 | Charging / Discharging Settings | Select | Enable/disable time period control (Disable / Grid Charging / Discharge Time Control / Both) |
